@@ -1,7 +1,8 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -37,6 +38,24 @@ def initialize_database() -> None:
 
 
 app.include_router(router)
+
+
+@app.middleware("http")
+async def normalize_vercel_api_path(request: Request, call_next):
+    """Vercel serves this app under /api; keep local and Docker routes compatible."""
+    path = request.scope["path"]
+    if path == "/api":
+        request.scope["path"] = "/"
+        request.scope["raw_path"] = b"/"
+    elif path.startswith("/api/"):
+        request.scope["path"] = path[4:]
+        request.scope["raw_path"] = request.scope["path"].encode("utf-8")
+    return await call_next(request)
+
+
+frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.frontend("/", directory=str(frontend_dist))
 
 
 @app.get("/health", tags=["system"])

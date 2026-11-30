@@ -81,6 +81,10 @@ To create the fictional viva account, run `python seed_demo.py` from `backend/`.
 
 For the optional container setup, copy the root `.env.example` to `.env`, replace the example passwords and JWT secret with strong unique values, and run `docker compose up --build`. Open the site at `http://localhost:8080` and API docs at `http://localhost:8000/docs`. The frontend proxies API requests through its own origin, so the browser does not depend on a hard-coded localhost API address.
 
+## Vercel deployment
+
+The repository root is configured for a single Vercel FastAPI deployment that builds and serves the Vite frontend. Connect the Git repository with the project root set to `/`; Vercel uses `pyproject.toml`, the root `requirements.txt`, `vercel.json`, and `build_frontend.py`. Set `DATABASE_URL` to a persistent PostgreSQL connection string before production deployment. Vercel function filesystems are not a durable database, so do not use the local SQLite default in production. The app accepts Vercel's `/api` route prefix and normalizes PostgreSQL connection URLs to the psycopg SQLAlchemy driver. Each Vercel instance initializes tables on startup; this is suitable for this small demo but should be replaced with versioned database migrations before production use.
+
 ## Verification and ML demo
 
 ```powershell
