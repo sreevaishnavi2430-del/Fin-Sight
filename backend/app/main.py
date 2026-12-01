@@ -3,6 +3,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -54,10 +55,11 @@ async def normalize_vercel_api_path(request: Request, call_next):
 
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-if frontend_dist.is_dir():
-    app.frontend("/", directory=str(frontend_dist))
-
-
 @app.get("/health", tags=["system"])
 def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "FinSight API"}
+
+
+if frontend_dist.is_dir():
+    # Register the SPA fallback last so API and health routes keep precedence.
+    app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="frontend")
